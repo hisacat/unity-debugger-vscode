@@ -232,7 +232,7 @@ namespace UnityDebugger.Adapter.Tests.Fakes
                 !RejectBreakpoint && !BindAsPending,
                 breakpoint.Line,
                 RejectBreakpoint || BindAsPending
-                    ? "Symbols are not loaded."
+                    ? "Breakpoint is pending binding."
                     : null);
         }
 

@@ -14,6 +14,31 @@
 - Emit standard DAP `continued` events after execution-control resumes
   (`continue`, `next`, `stepIn`, `stepOut`), ordered after the control response
   and guarded by execution-epoch tracking against stale or failed resumes.
+- Bind source breakpoints inside unexecuted single- and multi-level nested
+  types immediately by iteratively expanding nested types discovered from
+  `GetTypesForSourceFile()` and `TypeLoad` events with per-type caching,
+  without scanning entire assemblies.
+- Resolve pending breakpoints on `TypeLoad` events even when a type was already
+  pre-registered in the session cache via `ProcessType`, while preventing
+  duplicate VM breakpoint requests and duplicate hits per `(MethodMirror,
+  ILOffset)`.
+- Support multi-location function breakpoints across C# dot notation, explicit
+  CLR `+` notation (preserving nested boundaries), inline parameter lists, and
+  enclosing/Mono `/` `TypeLoad` filters so matching types bind incrementally
+  regardless of load order, remain `Bound` until all bound assemblies unload,
+  and rebind on reload.
+- Preserve `Bound` and `NotBound` status on function breakpoints instead of
+  overwriting bound parameterless or generic function breakpoints with
+  `NotBound` or leaving unresolved ones uninitialized.
+- Harden breakpoint registration, enable/disable, removal, and assembly unload
+  concurrency by moving all Mono VM RPCs out of internal locks, using
+  `CreateBreakpointRequest()` with post-enable lifecycle reconciliation,
+  cleaning `TypeLoad` filters on removal, and purging nested/source/binding
+  caches on unload.
+- Replace blanket `"Symbols are not loaded."` breakpoint messages with
+  status-specific messages distinguishing disconnected sessions, pending
+  binding, unfound functions, invalid function names, and non-executable lines
+  (fixing `FindLocationByType` `insideTypeRange` propagation).
 
 ## 0.3.3 - 2026-10-19
 
