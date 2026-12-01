@@ -9,7 +9,8 @@
 - Bound debugger inspection and evaluation requests with a shared timeout
   budget and isolate stalled sessions by transitioning the backend to a faulted
   state, attempting a bounded force-disconnect, rejecting subsequent requests
-  immediately, and emitting a single `terminated` sequence after the response
+  immediately, suppressing late breakpoint status events after fault, detach,
+  or dispose, and emitting a single `terminated` sequence after the response
   and diagnostic notice.
 - Emit standard DAP `continued` events after execution-control resumes
   (`continue`, `next`, `stepIn`, `stepOut`), ordered after the control response
@@ -32,9 +33,11 @@
   `NotBound` or leaving unresolved ones uninitialized.
 - Harden breakpoint registration, enable/disable, removal, and assembly unload
   concurrency by moving all Mono VM RPCs out of internal locks, using
-  `CreateBreakpointRequest()` with post-enable lifecycle reconciliation,
-  cleaning `TypeLoad` filters on removal, and purging nested/source/binding
-  caches on unload.
+  `CreateBreakpointRequest()` with post-enable lifecycle reconciliation
+  (exiting cleanly and purging request mappings when the session exits or an
+  enable/disable request fails), guarding `TypeLoad` and resolution paths
+  against `HasExited`, cleaning `TypeLoad` filters on removal, and purging
+  nested/source/binding caches on unload.
 - Replace blanket `"Symbols are not loaded."` breakpoint messages with
   status-specific messages distinguishing disconnected sessions, pending
   binding, unfound functions, invalid function names, and non-executable lines
